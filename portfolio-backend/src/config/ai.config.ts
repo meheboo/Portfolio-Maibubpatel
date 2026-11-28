@@ -1,9 +1,7 @@
 import { registerAs } from '@nestjs/config';
 
 export default registerAs('ai', () => ({
-  ollamaBaseUrl:
-    process.env.OLLAMA_BASE_URL || 'http://localhost:11434',
-
-  ollamaModel:
-    process.env.OLLAMA_MODEL || 'qwen2.5-coder:1.5b',
+  apiKey: process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || '',
+  model: process.env.GROQ_MODEL || process.env.OPENAI_MODEL || 'llama-3.3-70b-versatile',
+  baseUrl: process.env.GROQ_BASE_URL || process.env.OPENAI_BASE_URL || 'https://api.groq.com/openai/v1',
 }));

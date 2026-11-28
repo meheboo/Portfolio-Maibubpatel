@@ -1,12 +1,14 @@
+
 import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { BullModule } from '@nestjs/bull';
 import { RedisModule } from '@nestjs-modules/ioredis';
 
 import appConfig from './config/app.config';
 import databaseConfig from './config/database.config';
-import redisConfig from './config/redis.config';
+import redisConfig, { getRedisConnectionOptions } from './config/redis.config';
 import mailConfig from './config/mail.config';
 import aiConfig from './config/ai.config';
 
@@ -30,21 +32,36 @@ import { LoggerMiddleware } from './middleware/logger.middleware';
       isGlobal: true,
       load: [appConfig, databaseConfig, redisConfig, mailConfig, aiConfig],
     }),
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
-    BullModule.forRoot({
-      redis: {
-        host: process.env.REDIS_HOST || 'localhost',
-        port: parseInt(process.env.REDIS_PORT || '6379', 10),
+
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100,
       },
+    ]),
+
+    BullModule.forRoot({
+      redis: getRedisConnectionOptions(),
     }),
-    BullModule.registerQueue({ name: CONTACT_QUEUE }),
+
+    BullModule.registerQueue({
+      name: CONTACT_QUEUE,
+    }),
+
     RedisModule.forRoot({
       type: 'single',
-      url: `redis://${process.env.REDIS_HOST || 'localhost'}:${process.env.REDIS_PORT || '6379'}`,
+      options: getRedisConnectionOptions(),
     }),
+
     PrismaModule,
   ],
-  controllers: [ContactController, ChatController, HealthController],
+
+  controllers: [
+    ContactController,
+    ChatController,
+    HealthController,
+  ],
+
   providers: [
     ContactService,
     ChatService,
@@ -54,6 +71,12 @@ import { LoggerMiddleware } from './middleware/logger.middleware';
     ContactRepository,
     ChatLogRepository,
     ContactEmailProcessor,
+
+    // Enable global rate limiting
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule implements NestModule {

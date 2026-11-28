@@ -228,7 +228,7 @@ export default function AIChatBot({ isOpen: controlledIsOpen, setIsOpen: control
     setIsTyping(true);
 
     try {
-      // POST directly to NestJS backend -> Ollama AI Integration
+      // POST directly to NestJS backend -> GroqCloud AI Integration
       const backendRes = await apiClient.post(
         "/api/chat/message",
         {

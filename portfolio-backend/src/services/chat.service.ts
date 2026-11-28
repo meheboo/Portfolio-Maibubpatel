@@ -19,7 +19,7 @@ export class ChatService {
     private readonly chatLogRepository: ChatLogRepository,
     private readonly openaiService: OpenAIService,
     @InjectRedis() private readonly redis: Redis,
-  ) {}
+  ) { }
 
   /**
    * Processes an incoming chat message:
@@ -71,7 +71,7 @@ export class ChatService {
       this.logger.warn(`Could not load session history for context: ${msg}`);
     }
 
-    // 3. Generate response using Ollama (never trusting client-supplied botReply)
+    // 3. Generate response using GroqCloud (never trusting client-supplied botReply)
     const aiResult = await this.openaiService.generateTechnicalAnswer(rawMessage, history);
     const replyText = aiResult.text;
     const actions = aiResult.actions || [];
@@ -81,7 +81,7 @@ export class ChatService {
       sessionId,
       text: replyText,
       actions,
-      provider: 'ollama',
+      provider: 'groq',
     };
 
     // 4. Cache successful response in Redis (never cache failures or errors)
